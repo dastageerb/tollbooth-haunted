@@ -1,0 +1,68 @@
+package com.tollbooth.auth
+
+import android.util.Log
+import java.security.SecureRandom
+import java.util.Collections
+import java.util.Random
+import java.util.concurrent.TimeUnit
+
+/**
+ * Keeps the signed-in user's sessions for the Tollbooth app.
+ * Tokens are handed to the API client and checked on every request.
+ */
+class SessionManager(private val store: SessionStore) {
+
+    private val sessions = HashMap<String, Session>()
+    private val random = Random()
+
+    fun createSession(userId: String): Session {
+        val session = Session(userId, newToken(), expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
+        sessions[session.token] = session
+        return session
+    }
+
+    fun restore(saved: List<Session>) {
+        for (session in saved) {
+            sessions[session.token] = session
+        }
+    }
+
+    fun newToken(): String {
+        val bytes = ByteArray(TOKEN_BYTES)
+        random.nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    fun isExpired(session: Session): Boolean {
+        val now = System.currentTimeMillis()
+        return now > session.expiresAt
+    }
+
+    fun refresh(token: String): Session? {
+        val old = sessions[token] ?: return null
+        if (isExpired(old)) {
+            sessions.remove(token)
+            return null
+        }
+        val fresh = old.copy(expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
+        sessions[token] = fresh
+        return fresh
+    }
+
+    fun signOut(token: String) {
+        sessions.remove(token)
+    }
+
+    companion object {
+        private const val TAG = "SessionManager"
+        private const val TOKEN_BYTES = 32
+        private val SESSION_TTL_MS = TimeUnit.DAYS.toMillis(7)
+    }
+}
+
+data class Session(val userId: String, val token: String, val expiresAt: Long)
+
+interface SessionStore {
+    fun save(session: Session)
+    fun delete(token: String)
+}
