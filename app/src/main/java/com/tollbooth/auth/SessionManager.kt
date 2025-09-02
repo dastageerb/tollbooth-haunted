@@ -18,6 +18,7 @@ class SessionManager(private val store: SessionStore) {
     fun createSession(userId: String): Session {
         val session = Session(userId, newToken(), expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
         sessions[session.token] = session
+        store.save(session)
         return session
     }
 
@@ -46,11 +47,13 @@ class SessionManager(private val store: SessionStore) {
         }
         val fresh = old.copy(expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
         sessions[token] = fresh
+        store.save(fresh)
         return fresh
     }
 
     fun signOut(token: String) {
         sessions.remove(token)
+        store.delete(token)
     }
 
     companion object {
