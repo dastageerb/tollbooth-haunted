@@ -24,6 +24,7 @@ class SessionManager(private val store: SessionStore) {
 
     fun restore(saved: List<Session>) {
         for (session in saved) {
+            if (isExpired(session)) continue
             sessions[session.token] = session
         }
     }
