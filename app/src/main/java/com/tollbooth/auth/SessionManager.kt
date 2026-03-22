@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
  */
 class SessionManager(private val store: SessionStore) {
 
-    private val sessions = Collections.synchronizedMap(HashMap<String, Session>())
+    private val sessions = HashMap<String, Session>()
     private val random = SecureRandom()
 
     fun createSession(userId: String): Session {
