@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 class SessionManager(private val store: SessionStore) {
 
     private val sessions = HashMap<String, Session>()
-    private val random = SecureRandom()
+    private val random by lazy { SecureRandom() }
 
     fun createSession(userId: String): Session {
         val session = Session(userId, newToken(), expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
