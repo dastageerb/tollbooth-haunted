@@ -36,7 +36,7 @@ class SessionManager(private val store: SessionStore) {
     }
 
     fun isExpired(session: Session): Boolean {
-        val now = System.currentTimeMillis()
+        val now = System.currentTimeMillis() / 1000
         return now > session.expiresAt
     }
 
