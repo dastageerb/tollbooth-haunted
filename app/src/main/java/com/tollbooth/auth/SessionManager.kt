@@ -46,8 +46,9 @@ class SessionManager(private val store: SessionStore) {
             sessions.remove(token)
             return null
         }
-        val fresh = old.copy(expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
-        sessions[token] = fresh
+        val fresh = old.copy(token = newToken(), expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
+        sessions.remove(token)
+        sessions[fresh.token] = fresh
         store.save(fresh)
         return fresh
     }
