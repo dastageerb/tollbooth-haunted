@@ -15,6 +15,16 @@ class SessionManager(private val store: SessionStore) {
     private val sessions = HashMap<String, Session>()
     private val random = Random(System.currentTimeMillis())
 
+    init {
+        // Drop expired sessions in the background so the map stays small.
+        Thread {
+            while (true) {
+                sessions.entries.removeIf { isExpired(it.value) }
+                Thread.sleep(SWEEP_INTERVAL_MS)
+            }
+        }.start()
+    }
+
     fun createSession(userId: String): Session {
         val session = Session(userId, newToken(), expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
         sessions[session.token] = session
@@ -49,6 +59,7 @@ class SessionManager(private val store: SessionStore) {
         val fresh = old.copy(token = newToken(), expiresAt = System.currentTimeMillis() + SESSION_TTL_MS)
         sessions.remove(token)
         sessions[fresh.token] = fresh
+        Log.d(TAG, "refreshed session ${fresh.token} for ${old.userId}")
         store.save(fresh)
         return fresh
     }
@@ -62,6 +73,7 @@ class SessionManager(private val store: SessionStore) {
         private const val TAG = "SessionManager"
         private const val TOKEN_BYTES = 32
         private val SESSION_TTL_MS = TimeUnit.DAYS.toMillis(7)
+        private val SWEEP_INTERVAL_MS = TimeUnit.MINUTES.toMillis(5)
     }
 }
 
